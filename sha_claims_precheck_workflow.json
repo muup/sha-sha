@@ -1,0 +1,357 @@
+{
+  "name": "SHA Claims Pre-Check",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "sha-claims-precheck",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        240
+      ],
+      "id": "webhook-trigger",
+      "name": "Webhook Trigger"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Basic Validation\nconst data = $input.item.json;\n\nif (!data.patientId || !data.patientId.startsWith('SHA-')) {\n  throw new Error('Invalid Patient ID. Must start with \"SHA-\"');\n}\n\nif (isNaN(data.cost) || data.cost <= 0) {\n  throw new Error('Invalid cost value. Cost must be positive.');\n}\n\nreturn {\n  json: {\n    ...data,\n    validation_passed: true\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        240
+      ],
+      "id": "code-validate",
+      "name": "Validate Input"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={{$env.GEMINI_API_KEY}}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"contents\": [\n    {\n      \"role\": \"user\",\n      \"parts\": [\n        {\n          \"text\": \"SHA BENEFITS RULES REFERENCE:\\n- Rule OUT-01: Outpatient Consults at Level 4/5/6 facilities require referral code (e.g. REF-123) from Level 2/3. Otherwise reject.\\n- Rule OUT-02: Malaria (ICD B50-B54) outpatient claims capped at KES 2,000. Diagnosis must have mRDT diagnostic test procedure.\\n- Rule SPEC-01: Specialist consultation requires pre-authorization (AUTH- code).\\n- Rule REN-01: Haemodialysis session rate capped at KES 9,500. Limit 2 sessions/week.\\n- Rule MAT-01: Normal delivery capped at KES 10,000 for Level 4, KES 12,000 for Level 5.\\n\\nAnalyze this claim: \\n- Patient: {{ $json.patientId }}\\n- Age/Gender: {{ $json.patientAge }}/{{ $json.patientGender }}\\n- Level: {{ $json.facilityLevel }}\\n- Diagnosis: {{ $json.diagnosis }}\\n- Service: {{ $json.procedure }}\\n- Cost: KES {{ $json.cost }}\\n- Pre-Auth: {{ $json.preAuthCode }}\\n- Prior visits this week: {{ $json.recentVisits }}\\n\\nOutput JSON containing:\\n{\\n  \\\"likely_approved\\\": boolean,\\n  \\\"status_code\\\": \\\"APPROVED\\\" | \\\"FLAGGED_REJECTION\\\",\\n  \\\"reason\\\": \\\"reason string\\\",\\n  \\\"suggested_fix\\\": \\\"fix string\\\"\\n}\"\n        }\n      ]\n    }\n  ],\n  \"generationConfig\": {\n    \"responseMimeType\": \"application/json\"\n  }\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        240
+      ],
+      "id": "http-gemini",
+      "name": "Gemini Auditor API"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Parse Gemini Response\nconst rawText = $input.item.json.body.candidates[0].content.parts[0].text;\nconst parsed = JSON.parse(rawText);\n\nreturn {\n  json: {\n    ...$node[\"Validate Input\"].json,\n    likely_approved: parsed.likely_approved,\n    status_code: parsed.status_code,\n    reason: parsed.reason,\n    suggested_fix: parsed.suggested_fix\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        240
+      ],
+      "id": "code-parse",
+      "name": "Parse Response"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ $json.likely_approved }}",
+              "value2": true
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        880,
+        240
+      ],
+      "id": "if-approved",
+      "name": "IF Approved"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "id"
+        },
+        "sheetName": "Claims Tracker",
+        "options": {},
+        "columnsUi": {
+          "values": [
+            {
+              "columnName": "Timestamp",
+              "value": "={{ new Date().toISOString() }}"
+            },
+            {
+              "columnName": "Patient ID",
+              "value": "={{ $json.patientId }}"
+            },
+            {
+              "columnName": "Facility Level",
+              "value": "={{ $json.facilityLevel }}"
+            },
+            {
+              "columnName": "Diagnosis",
+              "value": "={{ $json.diagnosis }}"
+            },
+            {
+              "columnName": "Cost",
+              "value": "={{ $json.cost }}"
+            },
+            {
+              "columnName": "Status",
+              "value": "Approved"
+            },
+            {
+              "columnName": "Auditor Reason",
+              "value": "={{ $json.reason }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4,
+      "position": [
+        1120,
+        140
+      ],
+      "id": "sheets-approve",
+      "name": "Sheets: Log Approved"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "",
+          "mode": "id"
+        },
+        "sheetName": "Claims Tracker",
+        "options": {},
+        "columnsUi": {
+          "values": [
+            {
+              "columnName": "Timestamp",
+              "value": "={{ new Date().toISOString() }}"
+            },
+            {
+              "columnName": "Patient ID",
+              "value": "={{ $json.patientId }}"
+            },
+            {
+              "columnName": "Facility Level",
+              "value": "={{ $json.facilityLevel }}"
+            },
+            {
+              "columnName": "Diagnosis",
+              "value": "={{ $json.diagnosis }}"
+            },
+            {
+              "columnName": "Cost",
+              "value": "={{ $json.cost }}"
+            },
+            {
+              "columnName": "Status",
+              "value": "Flagged"
+            },
+            {
+              "columnName": "Auditor Reason",
+              "value": "={{ $json.reason }}"
+            },
+            {
+              "columnName": "Actionable Fix",
+              "value": "={{ $json.suggested_fix }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4,
+      "position": [
+        1120,
+        340
+      ],
+      "id": "sheets-flag",
+      "name": "Sheets: Log Flagged"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.mspace.co.ke/v3/sms/send",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer {{$env.MSPACE_API_TOKEN}}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"to\": \"+254712345678\",\n  \"message\": \"SHA WARNING: Patient {{ $json.patientId }} claim flagged. Reason: {{ $json.reason }}. Fix: {{ $json.suggested_fix }}\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1340,
+        340
+      ],
+      "id": "mspace-sms",
+      "name": "MSpace SMS Alert"
+    },
+    {
+      "parameters": {
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1560,
+        240
+      ],
+      "id": "webhook-response",
+      "name": "Respond to Webhook"
+    }
+  ],
+  "connections": {
+    "Webhook Trigger": {
+      "main": [
+        [
+          {
+            "node": "Validate Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Input": {
+      "main": [
+        [
+          {
+            "node": "Gemini Auditor API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini Auditor API": {
+      "main": [
+        [
+          {
+            "node": "Parse Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Response": {
+      "main": [
+        [
+          {
+            "node": "IF Approved",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Approved": {
+      "main": [
+        [
+          {
+            "node": "Sheets: Log Approved",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Sheets: Log Flagged",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sheets: Log Approved": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sheets: Log Flagged": {
+      "main": [
+        [
+          {
+            "node": "MSpace SMS Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "MSpace SMS Alert": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "id": "sha_claims_precheck"
+}

@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SHA Claims Pre-Check · Kenya</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+        <div class="sidebar-brand">
+            <div class="brand-icon">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
+                    <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 3c1.93 0 3.5 1.57 3.5 3.5S13.93 13 12 13s-3.5-1.57-3.5-3.5S10.07 6 12 6zm7 13H5v-.23c0-.62.28-1.2.76-1.58C7.47 15.82 9.64 15 12 15s4.53.82 6.24 2.19c.48.38.76.97.76 1.58V19z"/>
+                </svg>
+            </div>
+            <div>
+                <div class="brand-name">SHA PreCheck</div>
+                <div class="brand-sub">Kenya Health Authority</div>
+            </div>
+        </div>
+
+        <nav class="sidebar-nav">
+            <a href="#" class="nav-item active" data-view="dashboard">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg>
+                Dashboard
+            </a>
+            <a href="#" class="nav-item" data-view="new-claim">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M19 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-2 10h-4v4h-2v-4H7v-2h4V7h2v4h4v2z"/></svg>
+                New Claim
+            </a>
+            <a href="#" class="nav-item" data-view="rules">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/></svg>
+                SHA Ruleset
+            </a>
+            <a href="#" class="nav-item" data-view="log">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M3 3v18h18V3H3zm16 16H5V5h14v14zM7 17h2v-7H7v7zm4 0h2V7h-2v10zm4 0h2v-4h-2v4z"/></svg>
+                Claims Log
+            </a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <span class="status-dot"></span>
+            System Online
+        </div>
+    </aside>
+
+    <!-- MAIN -->
+    <div class="main-wrapper">
+        <header class="topbar">
+            <span class="breadcrumb" id="breadcrumb">Dashboard</span>
+            <div class="topbar-stats">
+                <span class="tstat" id="n8n-status-badge" title="n8n connection status">⬤ checking...</span>
+                <span class="tstat green"><span id="kpi-approved">0</span> Approved</span>
+                <span class="tstat amber"><span id="kpi-flagged">0</span> Flagged</span>
+                <span class="tstat gray"><span id="kpi-total">0</span> Total</span>
+            </div>
+        </header>
+
+        <main class="page-content">
+
+            <!-- DASHBOARD -->
+            <div class="view active" id="view-dashboard">
+                <div class="stats-row">
+                    <div class="stat-card">
+                        <div class="stat-val green" id="stat-approved">0</div>
+                        <div class="stat-lbl">Approved</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-val amber" id="stat-flagged">0</div>
+                        <div class="stat-lbl">Flagged</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-val blue" id="stat-total">0</div>
+                        <div class="stat-lbl">Total Processed</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-val purple" id="stat-value">KES 0</div>
+                        <div class="stat-lbl">Total Claim Value</div>
+                    </div>
+                </div>
+
+                <div class="dash-grid">
+                    <!-- Result Panel -->
+                    <div class="panel">
+                        <div class="panel-header">
+                            <h2 class="panel-title">Last Audit Result</h2>
+                            <span class="badge" id="result-badge">Awaiting Claim</span>
+                        </div>
+                        <div class="result-empty" id="result-empty">
+                            <svg viewBox="0 0 24 24" width="40" height="40" fill="currentColor"><path d="M17 12h-5v5h5v-5zM16 1v2H8V1H6v2H5c-1.11 0-2 .9-2 2L3 19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2h-1V1h-2zm3 18H5V8h14v11z"/></svg>
+                            <p>Submit a claim to see the audit result</p>
+                        </div>
+                        <div class="result-content hidden" id="result-content">
+                            <div class="result-verdict" id="result-verdict"></div>
+                            <div class="result-block">
+                                <div class="block-label">Audit Reason</div>
+                                <div class="block-text" id="result-reason"></div>
+                            </div>
+                            <div class="result-block">
+                                <div class="block-label">Suggested Fix</div>
+                                <div class="block-text" id="result-fix"></div>
+                            </div>
+                            <div class="result-meta" id="result-meta"></div>
+                        </div>
+                    </div>
+
+                    <!-- SMS Panel -->
+                    <div class="panel">
+                        <div class="panel-header">
+                            <h2 class="panel-title">SMS Alerts</h2>
+                            <span class="badge purple-badge">MSpace Gateway</span>
+                        </div>
+                        <div class="sms-box" id="sms-message-container">
+                            <div class="sms-bubble sms-system">
+                                Welcome to SHA Claims Alert System. Flagged claim notifications will appear here.
+                                <span class="sms-time">08:00</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- NEW CLAIM -->
+            <div class="view" id="view-new-claim">
+                <div class="panel form-panel">
+                    <div class="panel-header">
+                        <h2 class="panel-title">Submit New Claim</h2>
+                        <button type="button" class="btn-outline" id="load-presets-btn">Load Demo Preset</button>
+                    </div>
+                    <form id="claim-form">
+                        <div class="section-title">Patient Information</div>
+                        <div class="form-row">
+                            <div class="field">
+                                <label for="patient-id">SHA Card ID</label>
+                                <input type="text" id="patient-id" required placeholder="SHA-XXXXXX" value="SHA-887712">
+                            </div>
+                            <div class="field">
+                                <label for="visit-date">Visit Date</label>
+                                <input type="date" id="visit-date" required>
+                            </div>
+                            <div class="field">
+                                <label for="patient-age">Age</label>
+                                <input type="number" id="patient-age" required min="0" max="120" value="32">
+                            </div>
+                            <div class="field">
+                                <label for="patient-gender">Gender</label>
+                                <select id="patient-gender">
+                                    <option value="Female">Female</option>
+                                    <option value="Male">Male</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="section-title">Claim Details</div>
+                        <div class="form-row">
+                            <div class="field">
+                                <label for="facility-level">Facility Level</label>
+                                <select id="facility-level" required>
+                                    <option value="Level 2">Level 2 — Dispensary</option>
+                                    <option value="Level 3">Level 3 — Health Centre</option>
+                                    <option value="Level 4" selected>Level 4 — Primary Hospital</option>
+                                    <option value="Level 5">Level 5 — County Referral</option>
+                                    <option value="Level 6">Level 6 — National Referral</option>
+                                </select>
+                            </div>
+                            <div class="field">
+                                <label for="package-tier">SHA Benefit Package</label>
+                                <select id="package-tier" required>
+                                    <option value="Outpatient Services" selected>Outpatient Services</option>
+                                    <option value="Inpatient Services">Inpatient Services</option>
+                                    <option value="Maternity Services">Maternity Services</option>
+                                    <option value="Renal Care">Renal Care (Dialysis)</option>
+                                    <option value="Oncology Services">Oncology Services</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="field">
+                                <label for="diagnosis">Diagnosis (ICD-10)</label>
+                                <select id="diagnosis" required>
+                                    <option value="B50.9|Plasmodium falciparum malaria, unspecified">Plasmodium falciparum malaria — B50.9</option>
+                                    <option value="I10|Essential (primary) hypertension">Essential hypertension — I10</option>
+                                    <option value="N18.5|Chronic kidney disease, stage 5 (End-stage)">CKD Stage 5 — N18.5</option>
+                                    <option value="O80|Normal full-term delivery">Normal full-term delivery — O80</option>
+                                    <option value="C34.9|Malignant neoplasm of unspecified part of bronchus or lung">Bronchus/lung cancer — C34.9</option>
+                                    <option value="Z00.0|Encounter for general adult medical examination">General adult medical exam — Z00.0</option>
+                                </select>
+                            </div>
+                            <div class="field">
+                                <label for="procedure">Procedure / Service</label>
+                                <select id="procedure" required>
+                                    <option value="Outpatient Consultation">Outpatient Consultation</option>
+                                    <option value="Malaria Rapid Diagnostic Test (mRDT)">Malaria Rapid Diagnostic Test (mRDT)</option>
+                                    <option value="Haemodialysis Session">Haemodialysis Session</option>
+                                    <option value="Normal Delivery Care Package">Normal Delivery Care Package</option>
+                                    <option value="Chemotherapy Administration">Chemotherapy Administration</option>
+                                    <option value="Specialist Consultation">Specialist Consultation</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="field">
+                                <label for="cost">Total Cost (KES)</label>
+                                <input type="number" id="cost" required min="0" placeholder="e.g. 1500" value="1200">
+                            </div>
+                            <div class="field">
+                                <label for="pre-auth-code">Pre-Auth Code <span class="optional">(if applicable)</span></label>
+                                <input type="text" id="pre-auth-code" placeholder="e.g. AUTH-2993">
+                            </div>
+                            <div class="field">
+                                <label for="recent-visits">Prior Visits This Week</label>
+                                <select id="recent-visits">
+                                    <option value="0">0 prior visits</option>
+                                    <option value="1">1 prior visit</option>
+                                    <option value="2">2 prior visits</option>
+                                    <option value="3">3 prior visits</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="section-title">AI Auditor Configuration</div>
+                        <div class="form-row">
+                            <div class="field" style="flex:1">
+                                <label for="gemini-api-key">Gemini API Key <span class="optional">(required for AI audit)</span></label>
+                                <input type="password" id="gemini-api-key" placeholder="Paste your key from aistudio.google.com" autocomplete="off">
+                                <small style="color:var(--text-muted);font-size:11px;margin-top:4px;display:block">Get a free key at <a href="https://aistudio.google.com/app/apikey" target="_blank" style="color:var(--blue)">aistudio.google.com/app/apikey</a></small>
+                            </div>
+                        </div>
+
+                        <div class="form-actions">
+                            <button type="submit" class="btn-primary" id="run-check-btn">
+                                <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+                                Run Pre-Check
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- SHA RULESET -->
+            <div class="view" id="view-rules">
+                <div class="rules-tabs">
+                    <button class="rtab active" data-rtab="outpatient">Outpatient</button>
+                    <button class="rtab" data-rtab="maternity">Maternity</button>
+                    <button class="rtab" data-rtab="renal">Renal Care</button>
+                    <button class="rtab" data-rtab="specialist">Specialist</button>
+                </div>
+
+                <div class="rtab-pane active" id="rtab-outpatient">
+                    <div class="rule-card">
+                        <span class="rule-id">OUT-01</span>
+                        <h3>Level Outpatient Referral Mismatch</h3>
+                        <p>Consultations at Level 4, 5, or 6 require a referral code from a Level 2/3 facility. Code must start with <code>REF-</code>.</p>
+                        <div class="rule-action red">Flag for Rejection</div>
+                        <div class="rule-fix">Attach a valid REF- letter from the referring Level 2/3 facility.</div>
+                    </div>
+                    <div class="rule-card">
+                        <span class="rule-id">OUT-02</span>
+                        <h3>Malaria Outpatient Cost Ceiling</h3>
+                        <p>Malaria claims (ICD-10: <code>B50–B54</code>) are capped at <strong>KES 2,000</strong>. A diagnostic test (mRDT/blood smear) must be listed.</p>
+                        <div class="rule-action amber">Flag for Review</div>
+                        <div class="rule-fix">Adjust total to KES 2,000 or split billing. Include the mRDT procedure.</div>
+                    </div>
+                </div>
+
+                <div class="rtab-pane" id="rtab-maternity">
+                    <div class="rule-card">
+                        <span class="rule-id">MAT-01</span>
+                        <h3>Normal Delivery Reimbursement Ceilings</h3>
+                        <p>Normal delivery reimbursement caps by facility:</p>
+                        <table class="mini-table">
+                            <tr><th>Facility</th><th>Cap</th></tr>
+                            <tr><td>Level 3</td><td>KES 9,000</td></tr>
+                            <tr><td>Level 4</td><td>KES 10,000</td></tr>
+                            <tr><td>Level 5 / 6</td><td>KES 12,000</td></tr>
+                        </table>
+                        <div class="rule-action amber">Flag for Billing Audit</div>
+                        <div class="rule-fix">Adjust to facility cap or upgrade billing code to Complicated Delivery with clinical notes.</div>
+                    </div>
+                </div>
+
+                <div class="rtab-pane" id="rtab-renal">
+                    <div class="rule-card">
+                        <span class="rule-id">REN-01</span>
+                        <h3>Haemodialysis Session Cap &amp; Rate Limit</h3>
+                        <p>Maximum <strong>2 haemodialysis sessions per week</strong> per beneficiary. Max rate: <strong>KES 9,500</strong> per session.</p>
+                        <div class="rule-action red">Reject Claim</div>
+                        <div class="rule-fix">For emergency 3rd sessions, submit a clinical variance waiver to the SHA medical board.</div>
+                    </div>
+                </div>
+
+                <div class="rtab-pane" id="rtab-specialist">
+                    <div class="rule-card">
+                        <span class="rule-id">SPEC-01</span>
+                        <h3>Specialist Consultation Pre-Authorization</h3>
+                        <p>All specialist consultations require a pre-authorization code from the SHA medical panel. Code must start with <code>AUTH-</code>.</p>
+                        <div class="rule-action red">Reject Immediately</div>
+                        <div class="rule-fix">Obtain an AUTH- code from the SHA Provider Portal and append it to the claim.</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CLAIMS LOG -->
+            <div class="view" id="view-log">
+                <div class="panel">
+                    <div class="panel-header">
+                        <h2 class="panel-title">Claims Log</h2>
+                        <div style="display:flex;gap:8px;">
+                            <button class="btn-outline btn-sm" id="clear-log-btn">Clear</button>
+                            <button class="btn-outline btn-sm" id="export-csv-btn">Export CSV</button>
+                        </div>
+                    </div>
+                    <div class="table-scroll">
+                        <table class="claims-table" id="claims-table">
+                            <thead>
+                                <tr>
+                                    <th>Timestamp</th>
+                                    <th>Patient ID</th>
+                                    <th>Facility</th>
+                                    <th>Diagnosis</th>
+                                    <th>Procedure</th>
+                                    <th>Cost</th>
+                                    <th>Status</th>
+                                    <th>Reason / Fix</th>
+                                </tr>
+                            </thead>
+                            <tbody id="claims-table-body">
+                                <tr>
+                                    <td class="mono">2026-07-15 08:05</td>
+                                    <td class="mono">SHA-100223</td>
+                                    <td>Level 2</td>
+                                    <td class="mono">B50.9</td>
+                                    <td>mRDT + Consult</td>
+                                    <td class="mono">KES 1,200</td>
+                                    <td><span class="pill green">Approved</span></td>
+                                    <td>Compliant with OUT-02</td>
+                                </tr>
+                                <tr>
+                                    <td class="mono">2026-07-15 08:12</td>
+                                    <td class="mono">SHA-992838</td>
+                                    <td>Level 5</td>
+                                    <td class="mono">N18.5</td>
+                                    <td>Haemodialysis</td>
+                                    <td class="mono">KES 9,500</td>
+                                    <td><span class="pill amber">Flagged</span></td>
+                                    <td>REN-01: 3rd session this week. Submit waiver.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- MODAL: DEMO PRESETS -->
+    <div class="overlay hidden" id="preset-modal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3>Load Demo Preset</h3>
+                <button class="modal-close" id="close-modal-btn">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="preset-list">
+                    <button class="preset-row" data-preset="malaria-ok">
+                        <span class="pill green sm">Approve</span>
+                        <div>
+                            <div class="preset-name">Malaria Outpatient</div>
+                            <div class="preset-desc">Level 2 · KES 1,100 · Normal malaria claim</div>
+                        </div>
+                    </button>
+                    <button class="preset-row" data-preset="referral-error">
+                        <span class="pill amber sm">Flag</span>
+                        <div>
+                            <div class="preset-name">Referral Mismatch</div>
+                            <div class="preset-desc">Level 4 · KES 1,800 · No referral code</div>
+                        </div>
+                    </button>
+                    <button class="preset-row" data-preset="dialysis-limit">
+                        <span class="pill amber sm">Flag</span>
+                        <div>
+                            <div class="preset-name">Dialysis Cap Exceeded</div>
+                            <div class="preset-desc">Level 4 · KES 9,500 · 3rd session this week</div>
+                        </div>
+                    </button>
+                    <button class="preset-row" data-preset="specialist-no-auth">
+                        <span class="pill amber sm">Flag</span>
+                        <div>
+                            <div class="preset-name">Specialist — No Pre-Auth</div>
+                            <div class="preset-desc">Level 5 · KES 4,000 · No AUTH code</div>
+                        </div>
+                    </button>
+                    <button class="preset-row" data-preset="normal-delivery-ok">
+                        <span class="pill green sm">Approve</span>
+                        <div>
+                            <div class="preset-name">Normal Delivery</div>
+                            <div class="preset-desc">Level 3 · KES 9,000 · Within cap</div>
+                        </div>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST -->
+    <div class="toast hidden" id="toast"><span id="toast-text"></span></div>
+
+    <script src="app.js"></script>
+</body>
+</html>
